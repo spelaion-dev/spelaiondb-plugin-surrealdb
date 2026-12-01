@@ -1,0 +1,32 @@
+# The tests' servers: SurrealDB 4.0.1 (the official image, by digest), its HTTP API on 18010,
+# and the same behind TLS on 18011 (a certificate for surrealdb.spelaion.test signed by
+# keys/ca.crt, from testing/gen-keys.sh). The root user is `root` with `spelaion`; the data is
+# kept in memory, and the tests define their own namespaces and databases. Bounded, as in
+# SpelaionDB's testing/docker: 384 MB.
+name: spelaion-plugin-surrealdb
+
+services:
+  surrealdb:
+    image: surrealdb/surrealdb@sha256:408eb8e5c9436670525e2bc2634b1e50ba74ce1b447eaf0094c35f73b67f9cb6
+    command: ["start", "--user", "root", "--pass", "spelaion", "memory"]
+    mem_limit: 384m
+    ports:
+      - "127.0.0.1:18010:8000"
+    healthcheck:
+      # The image has no shell: its own program asks the server's /health.
+      test: ["CMD", "/surreal", "isready", "--endpoint", "http://127.0.0.1:8000"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  tls:
+    image: haproxy:3.2-alpine
+    mem_limit: 128m
+    depends_on:
+      surrealdb:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18011:2443"
+    volumes:
+      - ./tls/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - ./keys/server.pem:/usr/local/etc/haproxy/server.pem:ro

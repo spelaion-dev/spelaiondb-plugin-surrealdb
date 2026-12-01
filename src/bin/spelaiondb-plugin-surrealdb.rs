@@ -1,4 +1,4 @@
-//! The plugin's program: this crate's driver, served to SpelaionDB over its plugin protocol on
+//! The plugin's program: SurrealDB's driver, served to SpelaionDB over its plugin protocol on
 //! the program's standard input and output (SpelaionDB's ADR-041).
 //!
 //! It does nothing else. Standard output is the protocol: nothing here, and nothing in the
@@ -6,16 +6,15 @@
 
 use std::sync::Arc;
 
-use spelaion_driver_example::ExampleDriver;
+use spelaion_driver_surrealdb::SurrealdbDriver;
 use spelaion_plugin_sdk::{Plugin, run};
 
 #[tokio::main]
 async fn main() {
     run(Plugin::new(
-        "spelaiondb-plugin-example",
+        "spelaiondb-plugin-surrealdb",
         env!("CARGO_PKG_VERSION"),
-        // One driver per engine name this plugin serves.
-        vec![Arc::new(ExampleDriver)],
+        vec![Arc::new(SurrealdbDriver)],
     ))
     .await
 }
